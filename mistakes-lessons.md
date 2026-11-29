@@ -436,3 +436,46 @@ Read this file at the start of work so past mistakes don't repeat.
 - **Lesson:** A stat in our own research doc is a lead, not a citation. Survey stats also hide their base (who answered).
 - **Prevention rule:** Verify each stat at the primary page before it goes on a live page: quote, date, sample and base. Drop what cannot be opened, and label survey shares with who answered.
 - **Category:** verification
+
+### 2026-11-15 - A folder reorg staged untracked files into a public repo
+- **What happened:** During the folder reorg, `git add research/assets research/ai-seo` staged seven files that had never been committed (a Google PDF, logos, a screenshot, a docx, the dental research PDF). The repo is public. The diff stat before commit showed them as `A`, so they were caught and unstaged before the commit.
+- **Lesson:** A directory-level `git add` after a move also adds the untracked files that were moved. "Moving" an untracked file is not the same as publishing it.
+- **Prevention rule:** After staging a reorg, run `git diff --cached --name-status | grep '^A'` and check every added file is meant to be public. Moves of untracked files stay untracked unless the owner says otherwise.
+- **Category:** verification
+
+### 2026-11-17 - Recent free stock photos are often AI-generated, and Unsplash blocks automated licence checks
+- **What happened:** Sourcing photos for `/ai-seo/dental`, three of the strongest Unsplash candidates (2026 uploads: a dentist and patient chatting, an implant model) had the flawless, over-smooth look of AI images. On a page that promises not to invent evidence, a photo a dentist could spot as AI would undercut trust. Separately, Puppeteer hit Unsplash's "Checking your browser" wall and the `napi` JSON endpoint returned "Authorization required", so the licence could not be checked by script. WebFetch on the photo page did return the licence text, the photographer and the camera model.
+- **Lesson:** A search filter (`license=free`) and the `images.unsplash.com` domain are hints, not proof of licence. Camera metadata (for example NIKON D750) on the photo page is the best quick signal that a photo is a real photograph.
+- **Prevention rule:** Before shipping a stock photo, open its page with WebFetch and record the licence, photographer and camera in the data-file comment. Prefer older uploads with camera metadata. Reject candidates without a photographer credit or with AI tells.
+- **Category:** verification
+
+
+### 2026-11-18 - A validator that runs after the filter passes bad data silently
+- **What happened:** Building the implant-agency client study, `prep.py` checked labels (ownership, specialisation, services) only after dropping uncited values. A mutation test injected the label "Bogus" into an uncited field and the run exited 0. The Excel Check sheet would not have caught it either, because it compares formulas with Python on the same data.
+- **Lesson:** A check placed after a filter only sees what survived the filter. A Check sheet that reads the same data as the formulas tests the formulas, not the data.
+- **Prevention rule:** Validate every raw input before any filtering. Before trusting a pipeline, inject one bad value per field type and confirm a non-zero exit. Fixed in `research/ai-seo/dental/icp-study/scripts/prep.py`; four mutations now fail loudly.
+- **Category:** verification
+
+### 2026-11-18 - Research-agent briefs: defaults, stalls and blocked sites
+- **What happened:** Across about 60 sub-agent runs on the same study: (1) agents filled unknown fields with defaults (for example "general dentist" with no bio) and filled attributes on records they had marked unresolved; (2) six agents stalled at 600 seconds and lost all work because they wrote their file only at the end; (3) a brief that told an agent to use archived copies of a site that blocked fetches was denied by the permission system; (4) my text filter for "implant evidence" flagged practices only because their agency was implant-focused.
+- **Lesson:** Agents fill gaps unless the brief makes unknown the cheaper answer. Long runs lose work unless they save early. A brief that routes around a block can be refused.
+- **Prevention rule:** In extraction briefs require a cited source per field and say "UNKNOWN beats a default". Cap tool calls (about 25) and require an early first write with updates. Never instruct a workaround for a blocked site; skip it. Treat a heuristic flag as a lead and let the practice's own page decide.
+- **Category:** process
+
+### 2026-11-18 - A regex patched in through a Python string became a backspace, and the run still exited 0
+- **What happened:** In the dental super-niche scorer, a regex patched in through a non-raw Python string turned `\b` into a backspace character (0x08). The patterns silently matched nothing ("tmj dentist" became off-topic), and the script still exited 0 with plausible numbers. It happened twice in one session.
+- **Lesson:** A script that edits another script's regexes adds a second layer of escaping. The failure is silent, because a pattern that matches nothing does not raise an error.
+- **Prevention rule:** Change regex lines with the Edit tool, or build the backslash with `chr(92)`. After any patch, assert `chr(8) not in source`. Test the classifier against known inputs: one keyword that must match and one that must not.
+- **Category:** verification
+
+### 2026-11-18 - A static fetch misses footer credits that JavaScript renders
+- **What happened:** The website-builder script read raw HTML. A blind browser check of 30 practice sites agreed on only 20 of 29. In 6 of the 9 disagreements the script had missed a "Website by <agency>" credit, most likely because a script draws the footer. The template/DIY share came out at 74-86%, against 58% in the blind sample.
+- **Lesson:** "Unidentified" from a static fetch partly means "rendered by JavaScript". Any share computed only over identified sites is biased toward whatever the static fetch can see, here platform fingerprints.
+- **Prevention rule:** For footer or credit detection, blind-check a sample in a real browser before reporting shares. Report the gap between the script and the browser next to the headline number.
+- **Category:** verification
+
+### 2026-11-18 - Holistic WA audit: Maps "focused" flag, duplicate listings and a count I wrote before recounting
+- **What happened:** (1) Of 26 Maps-"focused" holistic listings with a site, 11 were not dental practices (chiropractors, naturopaths, counsellors). (2) 164 listings were 151 practices: one practice appeared as up to 3 Maps entries, so the "27 holistic practices" figure overstated the pool. (3) 16 parallel WebFetch agents hit a fetch rate limit (about 30 failed sites). (4) I wrote four wording counts (SMART, IAOMT, fluoride, biological) into the findings without recounting; the recount gave different numbers because my first regex matched a note that said "no SMART".
+- **Lesson:** A Maps category is a lead, not proof of practice type. Count unique practices by domain before sizing a pool. Count wording only in the saved quote field, never in free notes that may contain negations.
+- **Prevention rule:** Classify by the site's own quote and dedupe by domain before any pool count. Run WebFetch agents in smaller waves, or re-run failures sequentially. Recount every number typed into a findings file.
+- **Category:** verification
