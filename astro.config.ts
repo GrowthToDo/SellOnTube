@@ -105,6 +105,8 @@ export default defineConfig({
       JavaScript: true,
       SVG: false,
       Logger: 1,
+      // Domain-verification files must ship byte-identical (OpenAI business profile).
+      Exclude: [(File: string) => File.includes('openai-business-profile-')],
     }),
 
     astrowind({
